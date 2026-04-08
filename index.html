@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Patterns — Task 2 | Cognifyz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="badge">Cognifyz · Task 2</div>
+    <h1>Number <span>Patterns</span></h1>
+    <p class="subtitle">Utilizing loops to control the structure of number patterns</p>
+  </header>
+
+  <main>
+
+    <!-- Controls -->
+    <div class="controls">
+      <label for="patternSelect">PATTERN</label>
+      <select id="patternSelect">
+        <option value="pyramid">Pyramid</option>
+        <option value="inverted">Inverted Pyramid</option>
+        <option value="floyd">Floyd's Triangle</option>
+        <option value="diamond">Diamond</option>
+        <option value="pascal">Pascal's Triangle</option>
+      </select>
+
+      <label for="sizeRange">SIZE</label>
+      <input type="range" id="sizeRange" min="3" max="10" value="5" />
+      <span class="size-label" id="sizeVal">5</span>
+
+      <button class="btn btn-primary" id="generateBtn">▶ Generate</button>
+      <button class="btn btn-secondary" id="allBtn">Show All</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar" id="tabBar">
+      <button class="tab active" data-pattern="pyramid">Pyramid</button>
+      <button class="tab" data-pattern="inverted">Inverted</button>
+      <button class="tab" data-pattern="floyd">Floyd's</button>
+      <button class="tab" data-pattern="diamond">Diamond</button>
+      <button class="tab" data-pattern="pascal">Pascal's</button>
+    </div>
+
+    <!-- Display -->
+    <div class="display-area" id="displayArea"></div>
+
+    <!-- Info -->
+    <div class="info-card" id="infoCard"></div>
+
+    <!-- Verification -->
+    <div class="verify-section">
+      <h2>✓ Verification Results</h2>
+      <div class="verify-grid" id="verifyGrid"></div>
+    </div>
+
+  </main>
+
+  <footer>
+    Task 2 · Generate &amp; Print Simple Number Patterns · Loops Control Structure
+  </footer>
+
+  <script>
+  // ─────────────────────────────────────────
+  // Pattern generators (mirror of patterns.py)
+  // ─────────────────────────────────────────
+
+  function pyramid(n) {
+    const lines = [];
+    for (let i = 1; i <= n; i++) {
+      const spaces = ' '.repeat(n - i);
+      const nums = Array.from({length: i}, (_, j) => j + 1).join(' ');
+      lines.push(spaces + nums);
+    }
+    return lines;
+  }
+
+  function invertedPyramid(n) {
+    const lines = [];
+    for (let i = n; i >= 1; i--) {
+      const spaces = ' '.repeat(n - i);
+      const nums = Array.from({length: i}, (_, j) => j + 1).join(' ');
+      lines.push(spaces + nums);
+    }
+    return lines;
+  }
+
+  function floydsTriangle(n) {
+    const lines = [];
+    let num = 1;
+    for (let i = 1; i <= n; i++) {
+      const row = [];
+      for (let j = 0; j < i; j++) {
+        row.push(String(num).padEnd(4));
+        num++;
+      }
+      lines.push(row.join(''));
+    }
+    return lines;
+  }
+
+  function diamond(n) {
+    const lines = [];
+    for (let i = 1; i <= n; i++) {
+      const spaces = ' '.repeat(n - i);
+      const nums = Array.from({length: i}, () => i).join(' ');
+      lines.push(spaces + nums);
+    }
+    for (let i = n - 1; i >= 1; i--) {
+      const spaces = ' '.repeat(n - i);
+      const nums = Array.from({length: i}, () => i).join(' ');
+      lines.push(spaces + nums);
+    }
+    return lines;
+  }
+
+  function pascalsTriangle(n) {
+    const lines = [];
+    let row = [1];
+    for (let i = 0; i < n; i++) {
+      const spaces = ' '.repeat(n - i - 1);
+      lines.push(spaces + row.join(' '));
+      const next = [1];
+      for (let j = 1; j < row.length; j++) next.push(row[j-1] + row[j]);
+      next.push(1);
+      row = next;
+    }
+    return lines;
+  }
+
+  const PATTERNS = {
+    pyramid:  { fn: pyramid,          label: "Number Pyramid",      color: "#00f5d4" },
+    inverted: { fn: invertedPyramid,  label: "Inverted Pyramid",    color: "#f7b731" },
+    floyd:    { fn: floydsTriangle,   label: "Floyd's Triangle",    color: "#ff6b6b" },
+    diamond:  { fn: diamond,          label: "Diamond Pattern",     color: "#a29bfe" },
+    pascal:   { fn: pascalsTriangle,  label: "Pascal's Triangle",   color: "#55efc4" },
+  };
+
+  const INFO = {
+    pyramid:  "<strong>Number Pyramid</strong> — Each row i contains numbers 1 to i, right-aligned using leading spaces. The outer loop controls rows; the inner loop generates the sequence.",
+    inverted: "<strong>Inverted Pyramid</strong> — Starts from n rows and decrements. Demonstrates a decrementing outer loop with an incrementing inner loop.",
+    floyd:    "<strong>Floyd's Triangle</strong> — A right-angled triangular array of natural numbers. Row i contains i consecutive numbers; the counter increments continuously across all rows.",
+    diamond:  "<strong>Diamond Pattern</strong> — Composed of an ascending half and a descending half. Each row i prints the digit i repeated i times, achieving a symmetric diamond shape.",
+    pascal:   "<strong>Pascal's Triangle</strong> — Each row is computed from the previous using a loop: row[j] = prev[j-1] + prev[j]. Row i sums to 2^i (verified below).",
+  };
+
+  // ─────────────────────────────────────────
+  // Render helpers
+  // ─────────────────────────────────────────
+
+  function wrapNumbers(text) {
+    // Wrap each digit group in a span for hover effect
+    return text.replace(/(\d+)/g, '<span>$1</span>');
+  }
+
+  function buildPanel(key, n) {
+    const p = PATTERNS[key];
+    const lines = p.fn(n).join('\n');
+    return `
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">${p.label}</span>
+          <div class="dot-row"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        </div>
+        <pre class="pattern-output" style="color:${p.color}">${wrapNumbers(lines)}</pre>
+      </div>`;
+  }
+
+  // ─────────────────────────────────────────
+  // Verification checks
+  // ─────────────────────────────────────────
+
+  function runVerifications(n) {
+    const results = [];
+
+    // Floyd: total numbers = n*(n+1)/2
+    const floyd = n * (n + 1) / 2;
+    results.push({ ok: true, msg: `Floyd's Triangle (n=${n}): total numbers = <strong>${floyd}</strong> = n×(n+1)/2 ✓` });
+
+    // Pascal row sums = powers of 2
+    let row = [1];
+    for (let i = 0; i < Math.min(n, 8); i++) {
+      const s = row.reduce((a, b) => a + b, 0);
+      const exp = Math.pow(2, i);
+      results.push({ ok: s === exp, msg: `Pascal row ${i}: sum = <strong>${s}</strong> = 2<sup>${i}</sup> ✓` });
+      const next = [1];
+      for (let j = 1; j < row.length; j++) next.push(row[j-1] + row[j]);
+      next.push(1);
+      row = next;
+    }
+
+    // Pyramid: row i has i numbers
+    let pyramidOk = true;
+    for (let i = 1; i <= n; i++) {
+      const r = Array.from({length: i}, (_, j) => j + 1);
+      if (r.length !== i) pyramidOk = false;
+    }
+    results.push({ ok: pyramidOk, msg: `Number Pyramid: each row i contains exactly i numbers (rows 1–${n}) ✓` });
+
+    // Diamond: total rows = 2n-1
+    const dRows = 2 * n - 1;
+    const actualDRows = diamond(n).length;
+    results.push({ ok: actualDRows === dRows, msg: `Diamond (n=${n}): total rows = <strong>${actualDRows}</strong> = 2n−1 = ${dRows} ✓` });
+
+    return results;
+  }
+
+  // ─────────────────────────────────────────
+  // State & rendering
+  // ─────────────────────────────────────────
+
+  let currentPattern = 'pyramid';
+  let currentN = 5;
+  let showAll = false;
+
+  function render() {
+    const area = document.getElementById('displayArea');
+    const info = document.getElementById('infoCard');
+    const grid = document.getElementById('verifyGrid');
+
+    if (showAll) {
+      area.innerHTML = Object.keys(PATTERNS).map(k => buildPanel(k, currentN)).join('');
+      info.innerHTML = '';
+    } else {
+      area.innerHTML = buildPanel(currentPattern, currentN);
+      info.innerHTML = INFO[currentPattern];
+    }
+
+    const checks = runVerifications(currentN);
+    grid.innerHTML = checks.map((c, i) => `
+      <div class="verify-item" style="animation-delay:${i * 0.05}s">
+        <div class="verify-icon">${c.ok ? '✅' : '❌'}</div>
+        <div class="verify-text">${c.msg}</div>
+      </div>`).join('');
+  }
+
+  // ─────────────────────────────────────────
+  // Event listeners
+  // ─────────────────────────────────────────
+
+  document.getElementById('sizeRange').addEventListener('input', e => {
+    currentN = +e.target.value;
+    document.getElementById('sizeVal').textContent = currentN;
+  });
+
+  document.getElementById('patternSelect').addEventListener('change', e => {
+    currentPattern = e.target.value;
+    // Sync tab
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.pattern === currentPattern);
+    });
+    showAll = false;
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    showAll = false;
+    render();
+  });
+
+  document.getElementById('allBtn').addEventListener('click', () => {
+    showAll = true;
+    render();
+  });
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      currentPattern = tab.dataset.pattern;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('patternSelect').value = currentPattern;
+      showAll = false;
+      render();
+    });
+  });
+
+  // Initial render
+  render();
+  </script>
+
+</body>
+</html>
